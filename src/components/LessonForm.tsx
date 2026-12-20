@@ -3,9 +3,11 @@ import { ArrowRight, Loader2, RotateCcw } from 'lucide-react';
 import type { LessonFormInput } from '../types/lesson';
 import {
   DUREES_PRESETS,
+  EDUCATION_CATEGORIES,
+  findCategoryAndLevel,
+  formatNiveauLabel,
   LESSON_PRESETS,
-  MATIERES_PRIMAIRE,
-  NIVEAUX_SCOLAIRES,
+  type EducationCategoryId,
 } from '../constants/curriculum';
 
 interface LessonFormProps {
@@ -23,11 +25,17 @@ export function LessonForm({
   onSubmit,
   onReset,
 }: LessonFormProps) {
+  const { category: activeCategory, level: activeLevel } = findCategoryAndLevel(
+    value.niveauScolaire
+  );
+
   const [validationError, setValidationError] = useState<string | null>(null);
   const [customSubject, setCustomSubject] = useState(
-    !MATIERES_PRIMAIRE.includes(value.matiere as (typeof MATIERES_PRIMAIRE)[number]) &&
-      value.matiere !== ''
+    !activeCategory.subjects.includes(value.matiere) && value.matiere !== ''
   );
+
+  const isSubjectInCategory = activeCategory.subjects.includes(value.matiere);
+  const showCustomInput = customSubject || (value.matiere !== '' && !isSubjectInCategory);
 
   const updateField = <K extends keyof LessonFormInput>(
     field: K,
@@ -35,6 +43,40 @@ export function LessonForm({
   ) => {
     setValidationError(null);
     onChange({ ...value, [field]: fieldValue });
+  };
+
+  const handleCategoryChange = (categoryId: EducationCategoryId) => {
+    const nextCategory =
+      EDUCATION_CATEGORIES.find((cat) => cat.id === categoryId) ?? EDUCATION_CATEGORIES[1];
+    const nextLevel = nextCategory.levels[0];
+    setValidationError(null);
+
+    const nextMatiere = customSubject
+      ? value.matiere
+      : nextCategory.subjects.includes(value.matiere)
+        ? value.matiere
+        : nextCategory.subjects[0];
+
+    if (!customSubject) {
+      setCustomSubject(false);
+    }
+
+    onChange({
+      ...value,
+      categorieNiveau: nextCategory.label,
+      niveauScolaire: formatNiveauLabel(nextCategory.label, nextLevel),
+      matiere: nextMatiere,
+      duree: nextCategory.defaultDuration,
+    });
+  };
+
+  const handleLevelChange = (level: string) => {
+    setValidationError(null);
+    onChange({
+      ...value,
+      categorieNiveau: activeCategory.label,
+      niveauScolaire: formatNiveauLabel(activeCategory.label, level),
+    });
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -77,7 +119,7 @@ export function LessonForm({
             Paramètres de la séance
           </h2>
           <p className="mt-1 text-sm text-[#475569]">
-            Renseignez les repères de votre classe pour obtenir une fiche prête à l’emploi.
+            Choisissez le cycle et le niveau pour obtenir une fiche adaptée à votre public.
           </p>
         </div>
 
@@ -99,7 +141,7 @@ export function LessonForm({
       {/* Exemples rapides */}
       <div className="mb-6">
         <p className="mb-2 text-xs font-medium text-[#64748B]">
-          Exemples rapides du programme primaire :
+          Exemples rapides par cycle d’enseignement :
         </p>
         <div className="flex flex-wrap gap-2">
           {LESSON_PRESETS.map((preset) => (
@@ -118,81 +160,105 @@ export function LessonForm({
       </div>
 
       <div className="space-y-5">
-        {/* Row 1: Niveau + Matière */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="niveauScolaire" className={labelBase}>
-              Niveau scolaire <span className="text-[#0D9488]">*</span>
-            </label>
-            <select
-              id="niveauScolaire"
-              value={value.niveauScolaire}
-              disabled={isGenerating}
-              onChange={(e) => updateField('niveauScolaire', e.target.value)}
-              className={fieldBase}
-              required
-            >
-              {NIVEAUX_SCOLAIRES.map((niveau) => (
-                <option key={niveau} value={niveau}>
-                  {niveau}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label htmlFor="matiere" className="text-sm font-semibold text-[#0B2545]">
-                Matière <span className="text-[#0D9488]">*</span>
+        {/* Row 1: Dynamic Niveau scolaire (Catégorie + Sous-niveau) */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="categorieNiveau" className={labelBase}>
+                Niveau scolaire — Catégorie <span className="text-[#0D9488]">*</span>
               </label>
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={() => {
-                  const nextCustom = !customSubject;
-                  setCustomSubject(nextCustom);
-                  if (!nextCustom) {
-                    updateField('matiere', MATIERES_PRIMAIRE[0]);
-                  } else {
-                    updateField('matiere', '');
-                  }
-                }}
-                className="cursor-pointer whitespace-nowrap text-xs font-medium text-[#0369A1] hover:underline"
-              >
-                {customSubject ? 'Choisir dans la liste' : 'Saisie libre'}
-              </button>
-            </div>
-            {customSubject ? (
-              <input
-                id="matiere"
-                type="text"
-                value={value.matiere}
-                disabled={isGenerating}
-                onChange={(e) => updateField('matiere', e.target.value)}
-                placeholder="Ex. Robotique éducative, Éducation à l’environnement"
-                className={fieldBase}
-                required
-              />
-            ) : (
               <select
-                id="matiere"
-                value={value.matiere}
+                id="categorieNiveau"
+                value={activeCategory.id}
                 disabled={isGenerating}
-                onChange={(e) => updateField('matiere', e.target.value)}
+                onChange={(e) => handleCategoryChange(e.target.value as EducationCategoryId)}
                 className={fieldBase}
                 required
               >
-                {MATIERES_PRIMAIRE.map((matiere) => (
-                  <option key={matiere} value={matiere}>
-                    {matiere}
+                {EDUCATION_CATEGORIES.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.label}
                   </option>
                 ))}
               </select>
-            )}
+            </div>
+
+            <div>
+              <label htmlFor="niveauScolaire" className={labelBase}>
+                Niveau / Parcours <span className="text-[#0D9488]">*</span>
+              </label>
+              <select
+                id="niveauScolaire"
+                value={activeLevel}
+                disabled={isGenerating}
+                onChange={(e) => handleLevelChange(e.target.value)}
+                className={fieldBase}
+                required
+              >
+                {activeCategory.levels.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+          <p className="text-xs leading-relaxed text-[#0369A1]">{activeCategory.hint}</p>
         </div>
 
-        {/* Row 2: Titre de la leçon */}
+        {/* Row 2: Matière */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label htmlFor="matiere" className="text-sm font-semibold text-[#0B2545]">
+              Matière <span className="text-[#0D9488]">*</span>
+            </label>
+            <button
+              type="button"
+              disabled={isGenerating}
+              onClick={() => {
+                const nextCustom = !showCustomInput;
+                setCustomSubject(nextCustom);
+                if (!nextCustom) {
+                  updateField('matiere', activeCategory.subjects[0]);
+                } else {
+                  updateField('matiere', '');
+                }
+              }}
+              className="cursor-pointer whitespace-nowrap text-xs font-medium text-[#0369A1] hover:underline"
+            >
+              {showCustomInput ? 'Choisir dans la liste' : 'Saisie libre'}
+            </button>
+          </div>
+          {showCustomInput ? (
+            <input
+              id="matiere"
+              type="text"
+              value={value.matiere}
+              disabled={isGenerating}
+              onChange={(e) => updateField('matiere', e.target.value)}
+              placeholder="Ex. Didactique des sciences, Séminaire doctoral, Robotique éducative..."
+              className={fieldBase}
+              required
+            />
+          ) : (
+            <select
+              id="matiere"
+              value={value.matiere}
+              disabled={isGenerating}
+              onChange={(e) => updateField('matiere', e.target.value)}
+              className={fieldBase}
+              required
+            >
+              {activeCategory.subjects.map((matiere) => (
+                <option key={matiere} value={matiere}>
+                  {matiere}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {/* Row 3: Titre de la leçon */}
         <div>
           <label htmlFor="titreLecon" className={labelBase}>
             Titre de la leçon <span className="text-[#0D9488]">*</span>
@@ -203,13 +269,19 @@ export function LessonForm({
             value={value.titreLecon}
             disabled={isGenerating}
             onChange={(e) => updateField('titreLecon', e.target.value)}
-            placeholder="Ex. Les changements d’état de l’eau, L’addition posée avec retenue..."
+            placeholder={
+              activeCategory.id === 'superieur'
+                ? 'Ex. Méthodologie de recherche en évaluation, Séminaire d’analyse statistique...'
+                : activeCategory.id === 'professionnelle'
+                  ? 'Ex. Diagnostic d’une installation électrique, Maintenance préventive...'
+                  : 'Ex. Les changements d’état de l’eau, Les fonctions affines, Le récit court...'
+            }
             className={fieldBase}
             required
           />
         </div>
 
-        {/* Row 3: Durée */}
+        {/* Row 4: Durée */}
         <div>
           <label htmlFor="duree" className={labelBase}>
             Durée <span className="text-[#0D9488]">*</span>
@@ -251,7 +323,7 @@ export function LessonForm({
 
         <hr className="border-[#E6EEF6]" />
 
-        {/* Row 4: Objectifs + Compétences */}
+        {/* Row 5: Objectifs + Compétences */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="objectifsPedagogiques" className={labelBase}>
@@ -263,7 +335,7 @@ export function LessonForm({
               value={value.objectifsPedagogiques}
               disabled={isGenerating}
               onChange={(e) => updateField('objectifsPedagogiques', e.target.value)}
-              placeholder="Ce que l’élève devra savoir ou savoir faire à la fin de la séance..."
+              placeholder="Ce que l’apprenant ou l’étudiant devra maîtriser à l’issue de la séance..."
               className={fieldBase}
             />
           </div>
@@ -278,13 +350,13 @@ export function LessonForm({
               value={value.competencesVisees}
               disabled={isGenerating}
               onChange={(e) => updateField('competencesVisees', e.target.value)}
-              placeholder="Compétences disciplinaires ou transversales (observer, raisonner, modéliser...)"
+              placeholder="Compétences disciplinaires, méthodologiques, techniques ou de recherche..."
               className={fieldBase}
             />
           </div>
         </div>
 
-        {/* Row 5: Prérequis + Difficultés des élèves */}
+        {/* Row 6: Prérequis + Difficultés des élèves */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="prerequis" className={labelBase}>
@@ -296,7 +368,7 @@ export function LessonForm({
               value={value.prerequis}
               disabled={isGenerating}
               onChange={(e) => updateField('prerequis', e.target.value)}
-              placeholder="Notions et acquis antérieurs indispensables pour aborder cette leçon..."
+              placeholder="Acquis antérieurs indispensables pour aborder cette séance..."
               className={fieldBase}
             />
           </div>
@@ -311,7 +383,7 @@ export function LessonForm({
               value={value.difficultesEleves}
               disabled={isGenerating}
               onChange={(e) => updateField('difficultesEleves', e.target.value)}
-              placeholder="Erreurs fréquentes, obstacles cognitifs ou besoins particuliers observés en classe..."
+              placeholder="Erreurs fréquentes, obstacles conceptuels ou besoins d’accompagnement observés..."
               className={fieldBase}
             />
           </div>
@@ -330,7 +402,7 @@ export function LessonForm({
       <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-[#64748B]">
           Les champs marqués <span className="font-semibold text-[#0D9488]">*</span> sont
-          obligatoires. Les champs facultatifs sont complétés automatiquement selon le programme.
+          obligatoires. Les champs facultatifs sont complétés automatiquement selon le niveau.
         </p>
 
         <button

@@ -1115,7 +1115,7 @@ export function LessonSheet({
 
         {/* Footer note on printable sheet */}
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6EEF6] pt-4 text-xs text-[#64748B]">
-          <span>STEM &amp; Évaluation Hub · Enseignement primaire au Maroc</span>
+          <span>STEM &amp; Évaluation Hub · Enseignement et formation au Maroc</span>
           <span>Fiche générée et adaptable selon les besoins réels de la classe</span>
         </footer>
       </article>

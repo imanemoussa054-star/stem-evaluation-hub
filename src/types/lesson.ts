@@ -1,4 +1,5 @@
 export interface LessonFormInput {
+  categorieNiveau?: string;
   niveauScolaire: string;
   matiere: string;
   titreLecon: string;

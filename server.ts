@@ -15,6 +15,7 @@ const app = express();
 app.use(express.json({ limit: '1mb' }));
 
 interface LessonRequestBody {
+  categorieNiveau?: string;
   niveauScolaire?: string;
   matiere?: string;
   titreLecon?: string;
@@ -198,18 +199,62 @@ const LESSON_RESPONSE_SCHEMA = {
   ],
 };
 
-const SYSTEM_INSTRUCTION = `Tu es un inspecteur pédagogique et formateur expert du cycle primaire au Maroc, spécialisé dans les approches STEM, l'évaluation critériée et l'approche par compétences (conformément aux orientations pédagogiques officielles du Ministère de l'Éducation Nationale, du Préscolaire et des Sports au Maroc).
+const SYSTEM_INSTRUCTION = `Tu es un expert en ingénierie pédagogique, inspecteur et enseignant-chercheur connaissant l'ensemble du système éducatif et de formation au Maroc (éducation préscolaire, enseignement primaire, secondaire collégial, secondaire qualifiant, enseignement supérieur universitaire, formation professionnelle, formation continue et formation des adultes).
 
 Règles impératives :
-1. Rédige intégralement en français professionnel, clair, précis et directement exploitable en classe primaire (aucun anglicisme inutile, aucune formule vague).
-2. Respecte scrupuleusement le niveau scolaire indiqué (1re à 6e année primaire / 1AP à 6AP), la matière, la durée totale (la somme des durées des phases du déroulement doit correspondre EXACTEMENT à la durée demandée) et les prérequis.
-3. Adapte la démarche à la matière :
-   - Éveil scientifique / Activités scientifiques / STEM : démarche d'investigation (situation-problème, question, hypothèses, observation/expérimentation/modélisation, synthèse, transfert).
-   - Mathématiques : calcul mental ou rappel bref, situation-problème, recherche et manipulation, mise en commun et institutionnalisation, entraînement, réinvestissement.
-   - Langues / Français : mise en situation et motivation, observation/découverte, compréhension/structuration, entraînement guidé, production/transfert.
-4. Ancrage contextuel marocain naturel et sobre (exemples du quotidien, matériel simple et réaliste disponible dans une école primaire publique ou privée : ardoises, tableau, jetons, bouchons, objets usuels, schémas, cahier de l'élève).
-5. Réponds explicitement aux difficultés des élèves renseignées par l'enseignant dans la différenciation pédagogique et dans le plan de remédiation.
+1. Rédige intégralement en français professionnel, clair, précis et directement exploitable par l'enseignant, le professeur, l'enseignant-chercheur ou le formateur.
+2. Adapte strictement le niveau de langage, la complexité conceptuelle, les objectifs (taxonomie de Bloom ou référentiels universitaires/professionnels), les compétences, les supports didactiques, la démarche, les activités et les critères d'évaluation au niveau exact sélectionné.
+3. Respecte scrupuleusement la durée totale : la somme des durées des phases du déroulement doit correspondre EXACTEMENT à la durée demandée.
+4. Adapte la posture et les modalités selon la catégorie d'enseignement :
+   - Éducation préscolaire (PS, MS, GS) : approche ludique, sensorielle, psychomotrice, manipulation concrète, rituels courts, verbalisation et observation bienveillante (éviter les tâches écrites lourdes).
+   - Enseignement primaire (1ère à 6ème année) : approche par compétences, manipulation concrète, démarche d'investigation en sciences/STEM, situations-problèmes, ardoises, tableau, cahier.
+   - Enseignement secondaire collégial (1ère à 3ème année collège) : démarche scientifique et expérimentale, travaux pratiques encadrés, résolution de problèmes, autonomie progressive.
+   - Enseignement secondaire qualifiant (Tronc commun, 1ère & 2ème année baccalauréat) : rigueur analytique et méthodologique, modélisation, raisonnement structuré, argumentation, préparation aux épreuves certifiantes et au baccalauréat.
+   - Enseignement supérieur (Licence L1/L2/L3, Master M1/M2, Doctorat, Formation universitaire spécialisée) : adopte un cadre résolument académique et universitaire — cours magistral interactif (CM), travaux dirigés (TD), travaux pratiques (TP), séminaires, ateliers pratiques, activités de recherche (revue de littérature, méthodologie, esprit critique, problématisation, références scientifiques), évaluation académique (contrôle continu, soutenance, dossier de recherche, grille critériée universitaire, évaluation par les pairs) et accompagnement scientifique (ne jamais utiliser d'outils scolaires enfantins comme ardoises ou cahier de classe).
+   - Formation professionnelle (Technicien spécialisé, Technicien, Qualification, Spécialisation) : approche par compétences métier (APC professionnelle), mise en situation d'atelier, normes qualité/hygiène/sécurité (QHSE), outils professionnels réels, évaluation sur tâche pratique et remédiation technique.
+   - Formation continue et formation des adultes (Formation initiale, continue, adultes, formation des formateurs) : andragogie, valorisation de l'expérience antérieure des participants, études de cas concrets, ateliers collaboratifs, co-construction, transfert immédiat en situation professionnelle et auto-évaluation/co-évaluation réflexive.
+5. Réponds explicitement aux difficultés des apprenants/étudiants/participants renseignées dans la différenciation pédagogique et dans le plan de remédiation (ou d'accompagnement/régulation).
 6. Produis uniquement un objet JSON strictement conforme au schéma fourni.`;
+
+function getLevelSpecificGuidance(categorieNiveau: string, niveauScolaire: string): string {
+  const combined = `${categorieNiveau} ${niveauScolaire}`.toLowerCase();
+
+  if (combined.includes('préscolaire') || combined.includes('section')) {
+    return 'Cadre préscolaire : privilégie des activités ludiques, sensorielles, rythmées et très courtes, la manipulation, la verbalisation et une évaluation par observation directe bienveillante.';
+  }
+  if (
+    combined.includes('supérieur') ||
+    combined.includes('licence') ||
+    combined.includes('master') ||
+    combined.includes('doctorat') ||
+    combined.includes('universitaire')
+  ) {
+    return 'Cadre universitaire / enseignement supérieur : intègre explicitement enseignement académique (cours magistral interactif, TD), séminaires, ateliers pratiques/TP, activités de recherche scientifique, esprit critique, bibliographie ou méthodologie et évaluation académique (grille critériée, soutenance, contrôle continu, retour par les pairs). Adapte le vocabulaire : étudiants / doctorants, enseignant-chercheur, syllabus/support scientifique, amphithéâtre/salle de séminaire/laboratoire.';
+  }
+  if (
+    combined.includes('professionnelle') ||
+    combined.includes('technicien') ||
+    combined.includes('qualification') ||
+    combined.includes('spécialisation')
+  ) {
+    return 'Cadre formation professionnelle (APC) : privilégie les mises en situation d’atelier, l’utilisation d’équipements métier, les consignes qualité/hygiène/sécurité (QHSE), les livrables techniques et l’évaluation par mise en situation pratique.';
+  }
+  if (
+    combined.includes('continue') ||
+    combined.includes('adulte') ||
+    combined.includes('formateur') ||
+    combined.includes('formation initiale')
+  ) {
+    return 'Cadre andragogie / formation continue et des adultes : mobilise l’expérience professionnelle des participants, des études de cas authentiques, des ateliers collaboratifs, le transfert opérationnel et l’évaluation réflexive ou entre pairs.';
+  }
+  if (combined.includes('qualifiant') || combined.includes('tronc commun') || combined.includes('baccalauréat')) {
+    return 'Cadre secondaire qualifiant (lycée) : développe la rigueur conceptuelle, la démonstration/modélisation, l’esprit critique, la méthodologie d’examen et la différenciation vers le niveau baccalauréat.';
+  }
+  if (combined.includes('collégial') || combined.includes('collège')) {
+    return 'Cadre secondaire collégial : équilibre démarche scientifique/expérimentale, travaux pratiques encadrés, formalisation progressive et autonomie des élèves.';
+  }
+  return 'Cadre enseignement primaire : favorise la manipulation concrète, les situations-problèmes du quotidien, la démarche d’investigation guidée et les traces écrites structurées.';
+}
 
 function createGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -302,9 +347,10 @@ app.get('/api/health', (_req: Request, res: Response) => {
 app.post('/api/generate-lesson', async (req: Request, res: Response) => {
   try {
     const body = (req.body ?? {}) as LessonRequestBody;
-    const niveauScolaire = cleanText(body.niveauScolaire, 100);
-    const matiere = cleanText(body.matiere, 120);
-    const titreLecon = cleanText(body.titreLecon, 200);
+    const categorieNiveau = cleanText(body.categorieNiveau, 120);
+    const niveauScolaire = cleanText(body.niveauScolaire, 180);
+    const matiere = cleanText(body.matiere, 150);
+    const titreLecon = cleanText(body.titreLecon, 220);
     const duree = cleanText(body.duree, 60);
     const objectifsPedagogiques = cleanText(body.objectifsPedagogiques, 1500);
     const competencesVisees = cleanText(body.competencesVisees, 1500);
@@ -325,23 +371,28 @@ app.post('/api/generate-lesson', async (req: Request, res: Response) => {
     }
 
     const ai = createGeminiClient();
+    const levelGuidance = getLevelSpecificGuidance(categorieNiveau, niveauScolaire);
 
-    const prompt = `Prépare une fiche pédagogique complète, détaillée et directement exploitable en classe primaire au Maroc à partir des paramètres suivants :
+    const prompt = `Prépare une fiche pédagogique complète, détaillée et directement exploitable au Maroc à partir des paramètres suivants :
 
-- Niveau scolaire : ${niveauScolaire}
-- Matière : ${matiere}
-- Titre de la leçon : ${titreLecon}
-- Durée totale de la séance : ${duree}
-- Objectifs pédagogiques souhaités par l’enseignant : ${objectifsPedagogiques || 'À formuler avec précision en cohérence avec le programme officiel marocain.'}
-- Compétences visées : ${competencesVisees || 'À préciser selon l’approche par compétences du cycle primaire marocain.'}
-- Prérequis des élèves : ${prerequis || 'À identifier selon la progression annuelle du niveau.'}
-- Difficultés fréquentes des élèves : ${difficultesEleves || 'Difficultés courantes à anticiper pour ce niveau et cette notion.'}
+- Catégorie / Cycle : ${categorieNiveau || 'Déterminée à partir du niveau indiqué'}
+- Niveau / Parcours : ${niveauScolaire}
+- Matière / Module : ${matiere}
+- Titre de la séance / du cours : ${titreLecon}
+- Durée totale : ${duree}
+- Objectifs pédagogiques souhaités : ${objectifsPedagogiques || 'À formuler avec précision en cohérence avec le niveau exact et les référentiels officiels.'}
+- Compétences visées : ${competencesVisees || 'À préciser selon les attendus du niveau / parcours indiqué.'}
+- Prérequis : ${prerequis || 'À identifier selon la progression du cycle ou du programme.'}
+- Difficultés fréquentes observées : ${difficultesEleves || 'Difficultés courantes à anticiper pour ce public et cette thématique.'}
+
+Directive spécifique au niveau sélectionné :
+${levelGuidance}
 
 Assure-toi que :
-1. Les 11 sections obligatoires soient riches, concrètes et cohérentes entre elles.
+1. Les 11 sections obligatoires soient riches, concrètes, adaptées au public cible et cohérentes entre elles.
 2. La somme des durées des étapes dans "deroulement" soit exactement égale à "${duree}".
-3. Les activités de l’enseignant et celles des apprenants reflètent une pédagogie active.
-4. La différenciation, l’évaluation (avec consignes prêtes à utiliser), les critères de réussite et la remédiation soient opérationnels.`;
+3. Les objectifs, compétences, méthodes pédagogiques, supports didactiques, activités, critères de réussite et modalités d’évaluation reflètent authentiquement le niveau choisi (scolaire, universitaire, professionnel ou formation des adultes).
+4. La différenciation, l’évaluation (avec consignes ou tâches prêtes à utiliser), les critères de réussite et la remédiation / régulation soient opérationnels.`;
 
     let lastError: unknown;
     let interaction;

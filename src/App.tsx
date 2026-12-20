@@ -179,14 +179,15 @@ export default function App() {
             <aside className="space-y-6 lg:col-span-5">
               <div>
                 <p className="text-xs font-semibold text-[#0D9488]">
-                  Assistant pédagogique intelligent · Cycle primaire au Maroc
+                  Assistant pédagogique intelligent · Tous niveaux d’enseignement au Maroc
                 </p>
                 <h1 className="headline-balance font-display mt-2 text-3xl font-bold tracking-tight text-[#0B2545] sm:text-4xl">
                   Préparez des fiches pédagogiques complètes en quelques instants
                 </h1>
                 <p className="mt-3 text-[15px] leading-relaxed text-[#475569]">
-                  Concevez des séances structurées, différenciées et évaluables pour vos
-                  classes de la 1AP à la 6AP, prêtes à copier, modifier et imprimer.
+                  Concevez des séances structurées, différenciées et évaluables du préscolaire
+                  à l’enseignement supérieur et à la formation continue, prêtes à copier,
+                  modifier et exporter en PDF.
                 </p>
               </div>
 
@@ -194,7 +195,7 @@ export default function App() {
                 {!imageError ? (
                   <img
                     src={HERO_IMAGE_SRC}
-                    alt="Matériel didactique STEM pour le primaire : solides géométriques, prisme optique, loupe et cahier de préparation"
+                    alt="Matériel pédagogique et scientifique STEM : solides géométriques, prisme optique, loupe et cahier de préparation"
                     referrerPolicy="no-referrer"
                     onError={() => setImageError(true)}
                     className="aspect-[4/3] w-full object-cover"
@@ -205,7 +206,7 @@ export default function App() {
                       STEM &amp; Évaluation Hub
                     </p>
                     <p className="mt-1 text-sm text-[#475569]">
-                      Préparation de séances · Cycle primaire
+                      Préparation de séances · Tous niveaux d’enseignement
                     </p>
                   </div>
                 )}
@@ -342,7 +343,7 @@ export default function App() {
           <p className="font-medium text-[#0B2545]">
             STEM &amp; Évaluation Hub – Assistant pédagogique intelligent
           </p>
-          <p>Conçu pour les enseignants du cycle primaire au Maroc</p>
+          <p>Conçu pour les enseignants, formateurs et chercheurs au Maroc</p>
         </div>
       </footer>
 

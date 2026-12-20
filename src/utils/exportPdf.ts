@@ -227,7 +227,7 @@ export async function exportLessonPlanToPdf(plan: LessonPlan): Promise<string> {
   doc.setFontSize(8.5);
   doc.setTextColor(196, 224, 242);
   doc.text(
-    tx('Assistant pédagogique intelligent · Fiche de préparation (Cycle primaire au Maroc)'),
+    tx('Assistant pédagogique intelligent · Fiche de préparation (Maroc — Tous niveaux)'),
     MARGIN_X,
     17.5
   );
@@ -786,7 +786,7 @@ export async function exportLessonPlanToPdf(plan: LessonPlan): Promise<string> {
     doc.setFontSize(7.8);
     doc.setTextColor(...TEXT_LIGHT);
     doc.text(
-      tx('STEM & Évaluation Hub · Assistant pédagogique intelligent (Primaire Maroc)'),
+      tx('STEM & Évaluation Hub · Assistant pédagogique intelligent (Maroc)'),
       MARGIN_X,
       PAGE_H - 8
     );
