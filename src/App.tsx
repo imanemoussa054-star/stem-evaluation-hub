@@ -36,6 +36,14 @@ function loadHistory(): SavedLessonRecord[] {
   }
 }
 
+interface ApiDiagnostic {
+  httpStatus: number;
+  code?: string;
+  detail?: string;
+  model?: string;
+  durationMs?: number;
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>('concevoir');
   const [formInput, setFormInput] = useState<LessonFormInput>(EMPTY_FORM_INPUT);
@@ -43,6 +51,7 @@ export default function App() {
   const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDiagnostic, setErrorDiagnostic] = useState<ApiDiagnostic | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
 
@@ -65,6 +74,7 @@ export default function App() {
 
   const handleGenerate = async () => {
     setErrorMessage(null);
+    setErrorDiagnostic(null);
     setIsGenerating(true);
 
     try {
@@ -74,16 +84,55 @@ export default function App() {
         body: JSON.stringify(formInput),
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const rawText = await response.text();
+      let data: {
         plan?: LessonPlan;
         error?: string;
-      };
+        diagnostic?: ApiDiagnostic;
+      } = {};
+      let isJson = false;
+
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as typeof data;
+          isJson = true;
+        } catch {
+          isJson = false;
+        }
+      }
 
       if (!response.ok || !data.plan) {
-        setErrorMessage(
-          data.error ||
-            'La génération de la fiche pédagogique a échoué. Veuillez réessayer dans un instant.'
-        );
+        let friendlyError = data.error;
+
+        if (!friendlyError) {
+          if (response.status === 404 || response.status === 405) {
+            friendlyError =
+              'La route serveur /api/generate-lesson est introuvable sur ce déploiement. Vérifiez la configuration des fonctions serverless (/api et vercel.json).';
+          } else if (response.status === 504) {
+            friendlyError =
+              'La requête a dépassé le délai maximal du serveur (HTTP 504). Veuillez réessayer.';
+          } else if (response.status === 429) {
+            friendlyError =
+              'Le quota de l’API Gemini a été atteint temporairement (HTTP 429). Patientez quelques instants avant de réessayer.';
+          } else if (!isJson) {
+            friendlyError = `Réponse inattendue du serveur (HTTP ${response.status}). Vérifiez les logs de déploiement.`;
+          } else {
+            friendlyError = `Échec de la génération (HTTP ${response.status}). Veuillez réessayer dans un instant.`;
+          }
+        }
+
+        setErrorMessage(friendlyError);
+        if (import.meta.env.DEV) {
+          setErrorDiagnostic(
+            data.diagnostic ?? {
+              httpStatus: response.status,
+              code: isJson ? 'API_ERROR' : 'NON_JSON_RESPONSE',
+              detail: isJson
+                ? data.error || 'Réponse JSON sans fiche pédagogique.'
+                : rawText.replace(/\s+/g, ' ').trim().slice(0, 220) || 'Corps de réponse vide.',
+            }
+          );
+        }
         return;
       }
 
@@ -104,10 +153,17 @@ export default function App() {
       setActiveView('fiche');
       showToast('Fiche pédagogique générée avec succès.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch {
+    } catch (err) {
       setErrorMessage(
         'Connexion au serveur interrompue. Vérifiez votre réseau et réessayez.'
       );
+      if (import.meta.env.DEV) {
+        setErrorDiagnostic({
+          httpStatus: 0,
+          code: 'NETWORK_ERROR',
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
     } finally {
       setIsGenerating(false);
     }
@@ -255,10 +311,26 @@ export default function App() {
                   className="flex items-start gap-3 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3.5 text-sm text-[#991B1B]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
-                  <p className="flex-1 leading-relaxed">{errorMessage}</p>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="leading-relaxed font-medium">{errorMessage}</p>
+                    {import.meta.env.DEV && errorDiagnostic && (
+                      <p className="rounded border border-[#FECACA] bg-white/70 px-2.5 py-1.5 font-mono text-xs text-[#7F1D1D] break-words">
+                        Diagnostic (dev) : HTTP {errorDiagnostic.httpStatus}
+                        {errorDiagnostic.code ? ` · ${errorDiagnostic.code}` : ''}
+                        {errorDiagnostic.model ? ` · modèle: ${errorDiagnostic.model}` : ''}
+                        {typeof errorDiagnostic.durationMs === 'number'
+                          ? ` · ${errorDiagnostic.durationMs} ms`
+                          : ''}
+                        {errorDiagnostic.detail ? ` — ${errorDiagnostic.detail}` : ''}
+                      </p>
+                    )}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setErrorMessage(null)}
+                    onClick={() => {
+                      setErrorMessage(null);
+                      setErrorDiagnostic(null);
+                    }}
                     className="cursor-pointer rounded p-0.5 text-[#991B1B] hover:bg-[#FEE2E2]"
                     aria-label="Fermer le message d’erreur"
                   >
