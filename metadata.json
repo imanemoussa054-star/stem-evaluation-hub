@@ -1,0 +1,6 @@
+{
+  "name": "STEM & Évaluation Hub – Assistant pédagogique intelligent",
+  "description": "Assistant pédagogique intelligent pour les enseignants du primaire au Maroc : générez, modifiez, copiez et imprimez des fiches pédagogiques complètes et conformes aux orientations officielles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
