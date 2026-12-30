@@ -3,6 +3,7 @@ import express, { type Request, type Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { generateEvaluation } from './lib/evaluationGenerator.ts';
 import { generateLessonPlan } from './lib/lessonGenerator.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -32,6 +33,12 @@ app.post('/api/generate-lesson', async (req: Request, res: Response) => {
     error: result.error,
     ...(result.diagnostic ? { diagnostic: result.diagnostic } : {}),
   });
+});
+
+app.post('/api/generate-evaluation', async (req: Request, res: Response) => {
+  const result = await generateEvaluation(req.body);
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(result.status).json(result.assessment ? { assessment: result.assessment } : { error: result.error });
 });
 
 async function startServer() {
