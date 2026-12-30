@@ -2,6 +2,9 @@
   "functions": {
     "api/generate-lesson.ts": {
       "maxDuration": 60
+    },
+    "api/generate-evaluation.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [
